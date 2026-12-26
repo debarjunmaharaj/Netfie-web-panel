@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Netfie Web Panel</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="titlebar-left" data-tauri-drag-region>
+        <div class="app-icon">N</div>
+        <div class="app-title">
+          Netfie Web Panel <span class="ver-badge">v1.0.0</span>
+        </div>
+      </div>
+
+      <div class="titlebar-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="globalSearch" placeholder="Filter sites or jump to tool..." />
+        <span class="kbd">Ctrl+K</span>
+      </div>
+
+      <div class="titlebar-right">
+        <button class="btn sm" id="btnOpenShellTop">Shell</button>
+        <button class="btn sm" id="btnOpenWwwTop">Explorer</button>
+        <button class="btn sm orange" id="btnNewSiteTop">+ New Site</button>
+        <div class="win-btns">
+          <button class="win-btn" id="winMin" title="Minimize">─</button>
+          <button class="win-btn" id="winMax" title="Maximize">□</button>
+          <button class="win-btn close" id="winClose" title="Hide to Tray">✕</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="sidebar">
+        <div>
+          <div class="nav-label">Server</div>
+          <button class="nav-item active" data-view="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            Dashboard
+          </button>
+          <button class="nav-item" data-view="domains">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Domains &amp; VHosts
+            <span class="nav-badge" id="siteCountBadge">0</span>
+          </button>
+          <button class="nav-item" data-view="databases">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            Databases &amp; SQL
+          </button>
+          <button class="nav-item" data-view="files">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            File Manager
+          </button>
+
+          <div class="nav-label">Panel Suite</div>
+          <button class="nav-item" data-view="php">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            MultiPHP &amp; INI
+          </button>
+          <button class="nav-item" data-view="security">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            SSL &amp; Ports
+          </button>
+          <button class="nav-item" data-view="mail">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            Mail Catcher
+            <span class="nav-badge" id="mailCountBadge">0</span>
+          </button>
+          <button class="nav-item" data-view="automation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Cron &amp; Backups
+          </button>
+          <button class="nav-item" data-view="logs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            Logs &amp; Terminal
+          </button>
+          <button class="nav-item" data-view="runtimes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Runtimes &amp; Setup
+          </button>
+          <button class="nav-item" data-view="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Settings
+          </button>
+        </div>
+
+        <div class="sidebar-control">
+          <button class="master-btn" id="masterToggleBtn">▶ Start All Services</button>
+          <div class="sidebar-meta">
+            <span id="runningCounter">0/4 active</span>
+            <span id="totalRamSidebar">—</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <!-- DASHBOARD -->
+        <section class="page-view active" id="view-dashboard">
+          <div class="compact-banner">
+            <div>
+              <h2>Netfie Local Stack — 127.0.0.1</h2>
+              <p>Real local engine: Nginx + PHP FastCGI + MariaDB + built-in SMTP Mail Catcher.</p>
+              <div class="banner-pills">
+                <span class="banner-pill" id="heroPhpPill">PHP 8.4 FastCGI</span>
+                <span class="banner-pill" id="heroRootPill">C:\Netfie\www</span>
+                <span class="banner-pill">System Tray Active</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-shrink:0;">
+              <button class="btn" id="btnDashOpenLocalhost">Open Localhost</button>
+              <button class="btn" data-open-view="runtimes">Setup Runtimes</button>
+            </div>
+          </div>
+
+          <div class="sec-head">
+            <span class="sec-title">Core Services</span>
+            <span class="sec-sub">Real process controls, Config &amp; Logs (XAMPP-style)</span>
+          </div>
+          <div class="services-grid" id="servicesGrid"></div>
+
+          <div class="mid-grid">
+            <div class="card">
+              <div class="sec-head" style="margin-bottom:0;">
+                <span class="sec-title">System Telemetry</span>
+                <span class="sec-sub">Live host sample</span>
+              </div>
+              <div class="chart-box"><canvas id="telemetryChart"></canvas></div>
+              <div class="stat-row">
+                <div class="stat-pill"><span>CPU Load</span><strong id="cpuVal">0.0%</strong></div>
+                <div class="stat-pill"><span>Host RAM</span><strong id="ramVal">—</strong></div>
+                <div class="stat-pill"><span>Active</span><strong id="activeVal">0/4</strong></div>
+                <div class="stat-pill"><span>Disk Free</span><strong id="diskVal">—</strong></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="sec-head" style="margin-bottom:0;">
+                <span class="sec-title">Quick Access</span>
+                <span class="sec-sub">Panel modules</span>
+              </div>
+              <div class="tools-grid">
+                <button class="tool-btn" data-open-view="domains">Domains</button>
+                <button class="tool-btn" data-open-view="databases">SQL Studio</button>
+                <button class="tool-btn" data-open-view="files">Files</button>
+                <button class="tool-btn" data-open-view="php">MultiPHP</button>
+                <button class="tool-btn" data-open-view="security">Ports</button>
+                <button class="tool-btn" data-open-view="mail">Mail</button>
+                <button class="tool-btn" data-open-view="automation">Cron</button>
+                <button class="tool-btn" data-open-view="automation">Backups</button>
+                <button class="tool-btn" data-open-view="runtimes">Runtimes</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-head">
+            <span class="sec-title">Active Local Sites</span>
+            <button class="btn sm primary" id="btnNewSiteDash">+ Add Virtual Host</button>
+          </div>
+          <div class="sites-grid" id="dashboardSitesGrid"></div>
+        </section>
+
+        <!-- DOMAINS -->
+        <section class="page-view" id="view-domains">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">Domains &amp; Virtual Hosts</div>
+              <div class="sec-sub">Writes real Nginx configs &amp; # BEGIN NETFIE block in Windows hosts</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn" id="btnTestNginx">Test nginx -t</button>
+              <button class="btn" id="btnSyncHosts">Sync hosts</button>
+              <button class="btn primary" id="btnNewSiteDomain">+ New Domain</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Domain</th><th>Document Root</th><th>PHP</th><th>Preset</th><th>Actions</th></tr></thead>
+              <tbody id="domainsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- DATABASES -->
+        <section class="page-view" id="view-databases">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">MariaDB / MySQL Studio</div>
+              <div class="sec-sub">Executes real SQL via mariadb.exe on 127.0.0.1:3306</div>
+            </div>
+            <button class="btn primary" id="btnNewDb">+ New Database</button>
+          </div>
+          <div class="table-wrap" style="margin-bottom:12px;">
+            <table>
+              <thead><tr><th>Database</th><th>User</th><th>Actions</th></tr></thead>
+              <tbody id="dbTableBody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="sec-head">
+              <span class="sec-title">SQL Runner</span>
+              <button class="btn sm primary" id="btnRunSql">Execute Query (Ctrl+Enter)</button>
+            </div>
+            <textarea class="code-area" id="sqlEditor" style="height:90px;">SHOW DATABASES;</textarea>
+            <pre id="sqlOutput" style="margin-top:8px; font-family:var(--font-mono); font-size:11.5px; color:var(--text-primary); background:var(--bg-muted); padding:8px; border-radius:6px; white-space:pre-wrap; max-height:180px; overflow:auto;">Ready.</pre>
+          </div>
+        </section>
+
+        <!-- FILE MANAGER -->
+        <section class="page-view" id="view-files">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">File Manager — <span id="fmPathLabel">C:\Netfie\www</span></div>
+              <div class="sec-sub">Real sandboxed disk access (5 MB editor limit)</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn sm" id="btnFmUp">↑ Up</button>
+              <button class="btn sm" id="btnFmRefresh">Refresh</button>
+              <button class="btn sm" id="btnFmMkdir">+ Folder</button>
+              <button class="btn sm" id="btnAddFile">+ File</button>
+              <button class="btn sm" id="btnFmZip">Backup ZIP</button>
+              <button class="btn sm" id="btnFmExplorer">Explorer</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin-bottom:12px;">
+            <table>
+              <thead><tr><th>Name</th><th>Type</th><th>Size</th><th>Modified</th><th>Actions</th></tr></thead>
+              <tbody id="filesTableBody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="sec-head">
+              <span class="sec-title" id="editingFileName">Select a file to edit</span>
+              <button class="btn sm primary" id="btnSaveFile">Save File (Ctrl+S)</button>
+            </div>
+            <textarea class="code-area" id="fileEditorArea" placeholder="Click Edit on any file above..."></textarea>
+          </div>
+        </section>
+
+        <!-- PHP -->
+        <section class="page-view" id="view-php">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">MultiPHP FastCGI Manager &amp; php.ini</div>
+              <div class="sec-sub" id="phpSubLabel">Scans real ext\php_*.dll files and edits php.ini safely with backups</div>
+            </div>
+            <button class="btn sm" id="btnOpenPhpIniNotepad">Open php.ini in Notepad</button>
+          </div>
+          <div class="mid-grid">
+            <div class="card">
+              <div class="sec-title" style="margin-bottom:8px;">Detected Extensions</div>
+              <div id="phpExtList" style="display:grid; grid-template-columns:1fr 1fr; gap:7px;"></div>
+            </div>
+            <div class="card">
+              <div class="sec-title" style="margin-bottom:8px;">php.ini Directives</div>
+              <div class="form-row"><label>memory_limit</label><select id="iniMemory"><option>128M</option><option>256M</option><option>512M</option><option>1024M</option></select></div>
+              <div class="form-row"><label>upload_max_filesize</label><select id="iniUpload"><option>32M</option><option>64M</option><option>128M</option><option>256M</option><option>1024M</option></select></div>
+              <div class="form-row"><label>max_execution_time (sec)</label><input type="number" id="iniExec" value="120" /></div>
+              <div class="form-row"><label>opcache.enable</label><select id="iniOpcache"><option value="1">1 (On)</option><option value="0">0 (Off)</option></select></div>
+              <button class="btn sm primary" id="btnSaveIniDirectives" style="margin-top:10px;">Apply Directives</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="sec-head">
+              <span class="sec-title">Raw php.ini Editor</span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn sm" id="btnLoadRawIni">Load</button>
+                <button class="btn sm primary" id="btnSaveRawIni">Save php.ini</button>
+              </div>
+            </div>
+            <textarea class="code-area" id="rawIniArea" style="height:180px;" placeholder="Click Load once PHP is installed..."></textarea>
+          </div>
+        </section>
+
+        <!-- SECURITY & PORTS -->
+        <section class="page-view" id="view-security">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">Port Conflict Scanner &amp; Local Security</div>
+              <div class="sec-sub">Real Windows netstat + tasklist ownership lookup</div>
+            </div>
+            <button class="btn primary" id="btnScanPorts">Scan Windows Ports</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Port</th><th>Service</th><th>Status</th><th>Owning Process</th><th>PID</th></tr></thead>
+              <tbody id="portsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- MAIL -->
+        <section class="page-view" id="view-mail">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">Local Mail Catcher (SMTP 127.0.0.1:1025)</div>
+              <div class="sec-sub">REAL built-in SMTP server — point PHP/Laravel SMTP to 127.0.0.1:1025</div>
+            </div>
+            <button class="btn" id="btnClearMail">Clear Inbox</button>
+          </div>
+          <div class="mid-grid">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>To</th><th>Subject</th><th>Time</th></tr></thead>
+                <tbody id="mailTableBody"></tbody>
+              </table>
+            </div>
+            <div class="card">
+              <div class="sec-title" id="mailPreviewSubject">No messages captured yet</div>
+              <div class="sec-sub" id="mailPreviewMeta" style="margin:4px 0 10px;">Send any email to 127.0.0.1:1025 to inspect it here.</div>
+              <div id="mailPreviewBody" style="background:var(--bg-muted); padding:10px; border-radius:8px; font-size:12px; line-height:1.5; white-space:pre-wrap;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CRON & BACKUPS -->
+        <section class="page-view" id="view-automation">
+          <div class="sec-head">
+            <div><div class="sec-title">Cron Jobs</div><div class="sec-sub">Runs commands with active PHP &amp; MariaDB in PATH</div></div>
+            <button class="btn primary" id="btnNewCron">+ Add Cron Job</button>
+          </div>
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+              <thead><tr><th>Schedule</th><th>Command</th><th>Last Run</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="cronTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="sec-head">
+            <div><div class="sec-title">Backups (C:\Netfie\backups)</div><div class="sec-sub">Real ZIP snapshots with SHA-256 checksums</div></div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn" id="btnOpenBackups">Open Folder</button>
+              <button class="btn primary" id="btnCreateSnapshot">Backup www Now</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Label</th><th>Size</th><th>SHA-256</th><th>Created</th></tr></thead>
+              <tbody id="backupsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- LOGS & TERMINAL -->
+        <section class="page-view" id="view-logs">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">Logs &amp; Terminal</div>
+              <div class="sec-sub">View live Netfie events or real server log files</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <select class="compact" id="logSourceSelect">
+                <option value="events">Netfie Events</option>
+                <option value="nginx-error">nginx/error.log</option>
+                <option value="nginx-access">nginx/access.log</option>
+                <option value="php-error">php/error.log</option>
+                <option value="mariadb-error">mariadb/error.log</option>
+              </select>
+              <button class="btn sm" id="btnRefreshLogs">Refresh</button>
+              <button class="btn sm primary" id="btnOpenShellLogs">Open PowerShell</button>
+            </div>
+          </div>
+          <div class="terminal" id="terminalLog"></div>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <input type="text" id="cliInput" placeholder="status | php -v | nginx -t | ls | clear" style="flex:1; padding:8px 11px; border-radius:8px; border:1px solid var(--border-strong); font-family:var(--font-mono); font-size:12px;" />
+            <button class="btn primary" id="btnRunCli">Run</button>
+          </div>
+        </section>
+
+        <!-- RUNTIMES & SETUP -->
+        <section class="page-view" id="view-runtimes">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">Runtimes &amp; First-Run Setup (XAMPP Components)</div>
+              <div class="sec-sub">Install Nginx, PHP FastCGI, and MariaDB into C:\Netfie\bin\</div>
+            </div>
+            <button class="btn" id="btnOpenBinFolder">Open bin\ Folder</button>
+          </div>
+          <div class="table-wrap" style="margin-bottom:12px;">
+            <table>
+              <thead><tr><th>Component</th><th>Version</th><th>Status</th><th>Install Directory</th></tr></thead>
+              <tbody id="runtimesTableBody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="sec-title" style="margin-bottom:6px;">Install Runtime from HTTPS ZIP (SHA-256 Verified)</div>
+            <div class="form-row"><label>Component</label>
+              <select id="rtId">
+                <option value="nginx">Nginx (Windows x64 zip)</option>
+                <option value="php-8.4">PHP 8.4 NTS (Windows x64 zip)</option>
+                <option value="php-8.3">PHP 8.3 NTS (Windows x64 zip)</option>
+                <option value="mariadb">MariaDB 11.3 (Windows x64 zip)</option>
+              </select>
+            </div>
+            <div class="form-row"><label>HTTPS ZIP URL</label><input id="rtUrl" placeholder="https://windows.php.net/downloads/releases/..." /></div>
+            <div class="form-row"><label>SHA-256 Checksum (optional)</label><input id="rtSha" placeholder="paste expected sha256 hex..." /></div>
+            <button class="btn primary" id="btnInstallRuntime" style="margin-top:10px;">Download &amp; Extract</button>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="page-view" id="view-settings">
+          <div class="sec-head"><div class="sec-title">Desktop App Preferences</div></div>
+          <div class="card" style="max-width:600px;">
+            <div class="env-row" style="padding:8px 0; border-bottom:1px solid var(--border);">
+              <div><strong>Start Netfie with Windows</strong><div class="sec-sub">Writes HKCU\...\Run registry entry</div></div>
+              <label class="switch"><input type="checkbox" id="setStartWin"><span class="slider"></span></label>
+            </div>
+            <div class="env-row" style="padding:8px 0; border-bottom:1px solid var(--border);">
+              <div><strong>Auto-sync Windows hosts file</strong><div class="sec-sub">Updates # BEGIN NETFIE ... # END NETFIE</div></div>
+              <label class="switch"><input type="checkbox" id="setHostsSync" checked><span class="slider"></span></label>
+            </div>
+            <div class="env-row" style="padding:8px 0; border-bottom:1px solid var(--border);">
+              <div><strong>Workspace Root</strong><div class="sec-sub" id="setRootLabel">C:\Netfie</div></div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn sm" id="btnOpenRootDir">Open Root</button>
+                <button class="btn sm" id="btnOpenConfDir">Open conf\</button>
+              </div>
+            </div>
+            <button class="btn primary sm" id="btnSaveSettings" style="margin-top:10px;">Save Preferences</button>
+          </div>
+        </section>
+      </main>
+
+      <aside class="inspector">
+        <div class="health-box">
+          <svg width="52" height="52" viewBox="0 0 52 52">
+            <circle cx="26" cy="26" r="21" stroke="#e2e5f0" stroke-width="5" fill="none"/>
+            <circle cx="26" cy="26" r="21" stroke="#12a150" stroke-width="5" fill="none" stroke-dasharray="132" stroke-dashoffset="10" stroke-linecap="round" transform="rotate(-90 26 26)"/>
+            <text x="26" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#141621">OK</text>
+          </svg>
+          <div>
+            <div style="font-weight:700; font-size:13px;" id="healthLabel">Ready</div>
+            <div class="sec-sub" id="healthSub">Local dev mode</div>
+          </div>
+        </div>
+
+        <div class="env-box">
+          <div style="font-weight:700; font-size:12px; margin-bottom:8px;">Active Runtime</div>
+          <div class="env-row">
+            <span class="sec-sub">Web Server</span>
+            <select class="compact" id="selectWebServer">
+              <option value="Nginx 1.26">Nginx 1.26</option>
+              <option value="Apache 2.4">Apache 2.4</option>
+            </select>
+          </div>
+          <div class="env-row">
+            <span class="sec-sub">Global PHP</span>
+            <select class="compact" id="selectGlobalPhp">
+              <option value="8.5">PHP 8.5</option>
+              <option value="8.4" selected>PHP 8.4</option>
+              <option value="8.3">PHP 8.3</option>
+              <option value="8.2">PHP 8.2 (EOL)</option>
+            </select>
+          </div>
+          <div class="env-row">
+            <span class="sec-sub">DB Engine</span>
+            <select class="compact" id="selectDbEngine">
+              <option value="MariaDB 11.3">MariaDB 11.3</option>
+              <option value="MySQL 8.4">MySQL 8.4</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:700; font-size:12px; margin-bottom:6px;">Live Ports (127.0.0.1)</div>
+          <div class="ports-wrap" id="portList"></div>
+        </div>
+
+        <div>
+          <div style="font-weight:700; font-size:12px; margin-bottom:6px;">Event Feed</div>
+          <div id="activityList"></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="statusbar">
+      <div class="status-group">
+        <span><span class="status-dot" id="globalStatusDot"></span><strong id="globalStatusText">Ready</strong></span>
+        <span>IP: 127.0.0.1</span>
+        <span id="statusPhp">PHP 8.4 FastCGI</span>
+      </div>
+      <div class="status-group">
+        <span id="uptimeLabel">Uptime: 00:00:00</span>
+        <span id="statusRoot">C:\Netfie\www</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL: NEW SITE -->
+  <div class="modal-bg" id="newSiteModal">
+    <div class="modal">
+      <h3 style="font-size:15px;">Create Local Domain / Virtual Host</h3>
+      <div class="form-row"><label>Domain Name</label><input id="newDomainInput" placeholder="e.g. dashboard.test" /></div>
+      <div class="form-row"><label>PHP Version</label><select id="newSitePhp"><option>8.5</option><option selected>8.4</option><option>8.3</option><option>Static</option></select></div>
+      <div class="form-row"><label>Rewrite Preset</label><select id="newSitePreset"><option value="plain">Plain PHP / HTML</option><option value="laravel">Laravel</option><option value="wordpress">WordPress</option></select></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn" data-close-modal="newSiteModal">Cancel</button>
+        <button class="btn primary" id="btnConfirmCreateSite">Create Site</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW DB -->
+  <div class="modal-bg" id="newDbModal">
+    <div class="modal">
+      <h3 style="font-size:15px;">Create Database</h3>
+      <div class="form-row"><label>Database Name</label><input id="newDbInput" placeholder="e.g. app_local" /></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn" data-close-modal="newDbModal">Cancel</button>
+        <button class="btn primary" id="btnConfirmCreateDb">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW CRON -->
+  <div class="modal-bg" id="newCronModal">
+    <div class="modal">
+      <h3 style="font-size:15px;">Add Cron Job</h3>
+      <div class="form-row"><label>Schedule (5-field)</label><input id="newCronSched" value="* * * * *" /></div>
+      <div class="form-row"><label>Command</label><input id="newCronCmd" placeholder="php -v" /></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn" data-close-modal="newCronModal">Cancel</button>
+        <button class="btn primary" id="btnConfirmCreateCron">Add Job</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toastContainer"></div>
+  <script src="app.js"></script>
+</body>
+</html>

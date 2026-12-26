@@ -1,0 +1,23 @@
+[package]
+name = "netfie-web-panel"
+version = "1.0.0"
+description = "Netfie Web Panel — Native Windows local web stack manager"
+authors = ["Netfie"]
+edition = "2021"
+
+[lib]
+name = "netfie_web_panel_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = "0.33"
+sha2 = "0.11"
+dirs = "7"
+winreg = "0.56"
+tokio = { version = "1", features = ["net", "io-util", "sync", "time", "rt-multi-thread"] }

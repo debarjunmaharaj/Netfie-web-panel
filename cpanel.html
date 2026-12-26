@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LightPanel — Local Server & cPanel Desktop</title>
+  <style>
+    :root {
+      --bg-app: #f6f7fb;
+      --bg-panel: #ffffff;
+      --bg-muted: #f1f3f9;
+      --border: #e6e8f0;
+      --border-strong: #d5d9e6;
+
+      --text-primary: #141621;
+      --text-secondary: #5c6278;
+      --text-muted: #8b91a7;
+
+      --purple: #6344f5;
+      --purple-soft: #f0edff;
+      --purple-grad: linear-gradient(135deg, #6d4eff 0%, #5535e8 100%);
+      --orange: #ff7e3e;
+      --orange-soft: #fff0e6;
+      --teal: #10acc2;
+      --teal-soft: #e6f9fc;
+      --yellow: #eab308;
+      --yellow-soft: #fef9e7;
+      --green: #12a150;
+      --green-soft: #e6f7ed;
+      --red: #e53935;
+      --red-soft: #fdeaea;
+
+      --shadow-sm: 0 1px 3px rgba(16, 20, 40, 0.04);
+      --shadow-md: 0 4px 14px rgba(16, 20, 40, 0.06);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, sans-serif;
+      --font-mono: "SF Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      font-size: 13px;
+    }
+
+    /* Edge-to-Edge Desktop App Shell */
+    .app-shell {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 42px 1fr 26px;
+      background: var(--bg-app);
+    }
+
+    /* Native Desktop Titlebar */
+    .titlebar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      user-select: none;
+    }
+
+    .titlebar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--purple-grad);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .app-title {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: -0.2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ver-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+
+    .titlebar-search {
+      flex: 1;
+      max-width: 440px;
+      margin: 0 16px;
+      position: relative;
+    }
+
+    .titlebar-search input {
+      width: 100%;
+      height: 28px;
+      border: 1px solid var(--border);
+      background: var(--bg-muted);
+      border-radius: 8px;
+      padding: 0 54px 0 28px;
+      font-size: 12px;
+      font-family: inherit;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.08s ease, background 0.08s ease;
+    }
+
+    .titlebar-search input:focus {
+      background: #fff;
+      border-color: var(--purple);
+    }
+
+    .titlebar-search svg {
+      position: absolute;
+      left: 9px;
+      top: 7px;
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      position: absolute;
+      right: 6px;
+      top: 4px;
+      font-size: 10px;
+      color: var(--text-muted);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .titlebar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .win-btns {
+      display: flex;
+      align-items: center;
+      margin-left: 6px;
+      gap: 2px;
+    }
+
+    .win-btn {
+      width: 30px;
+      height: 26px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+    }
+    .win-btn:hover { background: var(--bg-muted); color: var(--text-primary); }
+    .win-btn.close:hover { background: var(--red); color: #fff; }
+
+    /* Main 3-Column Body */
+    .app-body {
+      display: grid;
+      grid-template-columns: 210px 1fr 276px;
+      overflow: hidden;
+    }
+
+    /* Compact Left Sidebar */
+    .sidebar {
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      padding: 8px 10px 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 7px 10px;
+      margin-bottom: 2px;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.08s ease, color 0.08s ease;
+    }
+
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .nav-item:hover { background: var(--bg-muted); color: var(--text-primary); }
+    .nav-item.active {
+      background: var(--purple-grad);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+    .nav-item.active .nav-badge { background: rgba(255,255,255,0.22); color: #fff; }
+
+    .sidebar-control {
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px;
+      margin-top: 8px;
+    }
+
+    .master-btn {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--purple-grad);
+      color: #fff;
+    }
+    .master-btn.running { background: var(--red); }
+    .master-btn:active { transform: scale(0.98); }
+
+    .sidebar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    /* Center Workspace */
+    .workspace {
+      overflow-y: auto;
+      padding: 14px 16px;
+    }
+
+    .page-view { display: none; }
+    .page-view.active { display: block; }
+
+    /* Compact Banner */
+    .compact-banner {
+      background: linear-gradient(120deg, #6746ff 0%, #8660ff 60%, #ff9b5e 125%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .compact-banner h2 { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+    .compact-banner p { font-size: 12px; opacity: 0.92; }
+
+    .banner-pills {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .banner-pill {
+      background: rgba(255,255,255,0.18);
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.08s ease, border-color 0.08s ease;
+    }
+    .btn:hover { border-color: var(--purple); background: #faf9ff; }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: var(--purple); color: #fff; border-color: transparent; }
+    .btn.primary:hover { background: #5535e8; }
+    .btn.orange { background: var(--orange); color: #fff; border-color: transparent; }
+    .btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .sec-title { font-size: 13.5px; font-weight: 700; }
+    .sec-sub { font-size: 11.5px; color: var(--text-secondary); }
+
+    /* Dense Service Cards */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .svc-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.08s ease;
+    }
+
+    .svc-card.on-purple { background: var(--purple-grad); color: #fff; border-color: transparent; }
+    .svc-card.on-orange { background: linear-gradient(135deg, #ff9052, #f56d2a); color: #fff; border-color: transparent; }
+    .svc-card.on-teal { background: linear-gradient(135deg, #1fc5db, #0c9cb0); color: #fff; border-color: transparent; }
+    .svc-card.on-yellow { background: linear-gradient(135deg, #ffd147, #f0ae00); color: #2b2000; border-color: transparent; }
+
+    .svc-top { display: flex; align-items: center; justify-content: space-between; }
+    .svc-name { font-size: 13px; font-weight: 700; }
+    .svc-meta { display: flex; justify-content: space-between; font-size: 11px; opacity: 0.88; }
+    .svc-foot { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; opacity: 0.9; }
+
+    .svc-btn {
+      border: none;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      background: rgba(255,255,255,0.22);
+      color: inherit;
+    }
+    .svc-card:not([class*="on-"]) .svc-btn { background: var(--bg-muted); color: var(--text-secondary); }
+
+    /* Compact Apple Toggle */
+    .switch { position: relative; width: 36px; height: 20px; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; cursor: pointer;
+      background: rgba(120,120,130,0.28); border-radius: 99px; transition: 0.12s;
+    }
+    .slider:before {
+      content: ""; position: absolute; height: 16px; width: 16px; left: 2px; bottom: 2px;
+      background: #fff; border-radius: 50%; transition: 0.12s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: rgba(255,255,255,0.38); }
+    .svc-card:not([class*="on-"]) .switch input:checked + .slider,
+    .card .switch input:checked + .slider { background: var(--green); }
+    .switch input:checked + .slider:before { transform: translateX(16px); }
+
+    /* Mid Grid */
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chart-box { width: 100%; height: 118px; margin-top: 6px; }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .stat-pill {
+      background: var(--bg-muted);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .stat-pill span { font-size: 10px; color: var(--text-secondary); display: block; }
+    .stat-pill strong { font-size: 13px; font-weight: 700; }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-muted);
+      border-radius: 10px;
+      padding: 9px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .tool-btn:hover { background: #fff; border-color: var(--purple); }
+
+    /* Sites Grid */
+    .sites-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .site-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .site-path {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+      padding: 4px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-ok {
+      font-size: 10px; font-weight: 700;
+      padding: 2px 6px; border-radius: 99px;
+      background: var(--green-soft); color: var(--green);
+    }
+    .badge-php {
+      font-size: 10.5px; font-weight: 600;
+      padding: 2px 7px; border-radius: 6px;
+      background: var(--purple-soft); color: var(--purple);
+    }
+
+    /* Right Inspector Panel */
+    .inspector {
+      background: #ffffff;
+      border-left: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .health-box {
+      background: var(--bg-muted);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .env-box {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px;
+    }
+
+    .env-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+    .env-row:last-child { margin-bottom: 0; }
+
+    select.compact {
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: #fff;
+      font-family: inherit;
+    }
+
+    .ports-wrap { display: flex; flex-wrap: wrap; gap: 5px; }
+    .port-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--bg-muted);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .port-tag.open { background: var(--green-soft); color: var(--green); border-color: #bce8ce; }
+
+    .feed-item {
+      display: flex;
+      gap: 8px;
+      padding: 7px 9px;
+      background: var(--bg-muted);
+      border-radius: 9px;
+      font-size: 11.5px;
+      margin-bottom: 6px;
+    }
+    .dot-ind { width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+
+    /* Tables */
+    .table-wrap {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      text-align: left; padding: 9px 12px; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--text-secondary); background: #fafbfe;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fbfaff; }
+
+    /* Terminal & Code Editor */
+    .terminal {
+      background: #121420;
+      color: #e4e7f5;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      border-radius: 11px;
+      padding: 12px;
+      height: 300px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+    .t-time { color: #737b9c; }
+    .t-ok { color: #4ade80; }
+    .t-warn { color: #facc15; }
+    .t-err { color: #f87171; }
+
+    .code-area {
+      width: 100%;
+      height: 220px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: #161824;
+      color: #e8ecff;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px;
+      resize: vertical;
+      outline: none;
+    }
+
+    /* Bottom Native Status Bar */
+    .statusbar {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+    .status-group { display: flex; align-items: center; gap: 14px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; margin-right: 4px; }
+
+    /* Modals & Toasts */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(16, 18, 30, 0.36);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 520px; background: #fff; border-radius: 14px;
+      padding: 16px 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+    }
+    .form-row { margin-top: 10px; }
+    .form-row label { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    .form-row input, .form-row select {
+      width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-strong);
+      font-family: inherit; font-size: 12.5px; outline: none;
+    }
+    .form-row input:focus { border-color: var(--purple); }
+
+    .toasts {
+      position: fixed; bottom: 36px; right: 16px;
+      display: flex; flex-direction: column; gap: 6px; z-index: 200;
+    }
+    .toast {
+      background: #171926; color: #fff; padding: 8px 13px; border-radius: 8px;
+      font-size: 12px; font-weight: 500; box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    }
+
+    @media (max-width: 1180px) {
+      .app-body { grid-template-columns: 196px 1fr; }
+      .inspector { display: none; }
+    }
+    @media (max-width: 860px) {
+      .services-grid { grid-template-columns: repeat(2, 1fr); }
+      .sites-grid, .mid-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- NATIVE TITLEBAR -->
+    <header class="titlebar">
+      <div class="titlebar-left">
+        <div class="app-icon">⚡</div>
+        <div class="app-title">
+          LightPanel <span class="ver-badge">v2.4 Native • 14MB</span>
+        </div>
+      </div>
+
+      <div class="titlebar-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="globalSearch" placeholder="Jump to domain, database, file, port or cPanel tool..." />
+        <span class="kbd">Ctrl+K</span>
+      </div>
+
+      <div class="titlebar-right">
+        <button class="btn sm" onclick="openView('logs')">Shell</button>
+        <button class="btn sm orange" onclick="openModal('newSiteModal')">+ New Site</button>
+        <div class="win-btns">
+          <button class="win-btn" title="Minimize" onclick="showToast('Minimized to Windows Tray')">─</button>
+          <button class="win-btn" title="Maximize" onclick="toggleFullscreen()">□</button>
+          <button class="win-btn close" title="Close" onclick="showToast('LightPanel keeps running in System Tray')">✕</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN WORKSPACE -->
+    <div class="app-body">
+      <!-- LEFT SIDEBAR -->
+      <aside class="sidebar">
+        <div>
+          <div class="nav-label">Server</div>
+          <button class="nav-item active" data-view="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            Dashboard
+          </button>
+          <button class="nav-item" data-view="domains">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Domains & VHosts
+            <span class="nav-badge" id="siteCountBadge">3</span>
+          </button>
+          <button class="nav-item" data-view="databases">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            Databases & SQL
+          </button>
+          <button class="nav-item" data-view="files">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            File Manager
+          </button>
+
+          <div class="nav-label">cPanel Suite</div>
+          <button class="nav-item" data-view="php">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            MultiPHP & INI
+          </button>
+          <button class="nav-item" data-view="security">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            SSL & Security
+          </button>
+          <button class="nav-item" data-view="mail">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            Mail Catcher & FTP
+            <span class="nav-badge" id="mailCountBadge">3</span>
+          </button>
+          <button class="nav-item" data-view="automation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Cron & Backups
+          </button>
+          <button class="nav-item" data-view="logs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            Logs & Terminal
+          </button>
+          <button class="nav-item" data-view="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Settings
+          </button>
+        </div>
+
+        <div class="sidebar-control">
+          <button class="master-btn running" id="masterToggleBtn">■ Stop All Services</button>
+          <div class="sidebar-meta">
+            <span id="runningCounter">3/4 active</span>
+            <span id="totalRamSidebar">106 MB</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER WORKSPACE -->
+      <main class="workspace">
+        <!-- VIEW: DASHBOARD -->
+        <section class="page-view active" id="view-dashboard">
+          <div class="compact-banner">
+            <div>
+              <h2>Local Server Stack Ready — 127.0.0.1</h2>
+              <p>Zero-bloat native Windows engine • Instant vhost routing • Auto-trusted local HTTPS.</p>
+              <div class="banner-pills">
+                <span class="banner-pill">⚡ Boot: 140ms</span>
+                <span class="banner-pill" id="heroPhpPill">🐘 PHP 8.3.6 NTS</span>
+                <span class="banner-pill">🔒 Root CA Trusted</span>
+                <span class="banner-pill">📁 C:\LightPanel\www</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-shrink:0;">
+              <button class="btn" onclick="openView('databases')">SQL Studio</button>
+              <button class="btn" onclick="showToast('Opened C:\\LightPanel\\www in Explorer')">Open Root</button>
+            </div>
+          </div>
+
+          <div class="sec-head">
+            <span class="sec-title">Core Services</span>
+            <span class="sec-sub">Real-time daemon controls & PIDs</span>
+          </div>
+          <div class="services-grid" id="servicesGrid"></div>
+
+          <div class="mid-grid">
+            <div class="card">
+              <div class="sec-head" style="margin-bottom:0;">
+                <span class="sec-title">Live Request & Resource Telemetry</span>
+                <span class="sec-sub" id="reqRateLabel">48 req/s • 11ms avg</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="telemetryChart"></canvas>
+              </div>
+              <div class="stat-row">
+                <div class="stat-pill"><span>CPU Load</span><strong id="cpuVal">3.1%</strong></div>
+                <div class="stat-pill"><span>Stack RAM</span><strong id="ramVal">106 MB</strong></div>
+                <div class="stat-pill"><span>IOPS</span><strong id="iopsVal">184/s</strong></div>
+                <div class="stat-pill"><span>Disk Free</span><strong>342 GB</strong></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="sec-head" style="margin-bottom:0;">
+                <span class="sec-title">cPanel Quick Access</span>
+                <span class="sec-sub">1-click modules</span>
+              </div>
+              <div class="tools-grid">
+                <button class="tool-btn" onclick="openView('domains')">🌐 Domains</button>
+                <button class="tool-btn" onclick="openView('databases')">🗄️ SQL Studio</button>
+                <button class="tool-btn" onclick="openView('files')">📁 File Manager</button>
+                <button class="tool-btn" onclick="openView('php')">⚙️ MultiPHP</button>
+                <button class="tool-btn" onclick="openView('security')">🔐 SSL / TLS</button>
+                <button class="tool-btn" onclick="openView('mail')">✉️ Mail Catcher</button>
+                <button class="tool-btn" onclick="openView('automation')">⏱️ Cron Jobs</button>
+                <button class="tool-btn" onclick="openView('automation')">💾 Backups</button>
+                <button class="tool-btn" onclick="openView('logs')">🖥️ Terminal</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-head">
+            <span class="sec-title">Active Local Sites</span>
+            <button class="btn sm primary" onclick="openModal('newSiteModal')">+ Add Virtual Host</button>
+          </div>
+          <div class="sites-grid" id="dashboardSitesGrid"></div>
+        </section>
+
+        <!-- VIEW: DOMAINS -->
+        <section class="page-view" id="view-domains">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">Domains, Subdomains & Virtual Hosts</div>
+              <div class="sec-sub">Auto-writes C:\Windows\System32\drivers\etc\hosts & vhost configs</div>
+            </div>
+            <button class="btn primary" onclick="openModal('newSiteModal')">+ New Domain</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Domain</th><th>Document Root</th><th>PHP</th><th>SSL</th><th>Actions</th></tr></thead>
+              <tbody id="domainsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW: DATABASES & SQL STUDIO -->
+        <section class="page-view" id="view-databases">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">MariaDB / MySQL Studio</div>
+              <div class="sec-sub">Port 3306 • Fast native client (no slow phpMyAdmin reloads)</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn" onclick="showToast('Imported dump.sql in 18ms')">Import .SQL</button>
+              <button class="btn primary" onclick="openModal('newDbModal')">+ New Database</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin-bottom:12px;">
+            <table>
+              <thead><tr><th>Database</th><th>Tables</th><th>Size</th><th>User</th><th>Actions</th></tr></thead>
+              <tbody id="dbTableBody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="sec-head">
+              <span class="sec-title">Quick SQL Runner</span>
+              <button class="btn sm primary" onclick="runMockSql()">▶ Execute Query (Ctrl+Enter)</button>
+            </div>
+            <textarea class="code-area" id="sqlEditor" style="height:86px;">SELECT id, domain, php_version, ssl_enabled FROM vhosts WHERE status = 'active' LIMIT 5;</textarea>
+            <div id="sqlOutput" style="margin-top:8px; font-family:var(--font-mono); font-size:11.5px; color:var(--green);">Ready — connected to 127.0.0.1:3306 (0.4ms ping)</div>
+          </div>
+        </section>
+
+        <!-- VIEW: FILE MANAGER -->
+        <section class="page-view" id="view-files">
+          <div class="sec-head">
+            <div>
+              <div class="sec-title">File Manager — C:\LightPanel\www</div>
+              <div class="sec-sub">Click any file to edit directly</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn" onclick="addMockFile()">+ New File</button>
+              <button class="btn primary" onclick="showToast('Compressed www to backup.zip (14 MB)')">Compress ZIP</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="margin-bottom:12px;">
+            <table>
+              <thead><tr><th>Name</th><th>Type</th><th>Size</th><th>Modified</th><th>Action</th></tr></thead>
+              <tbody id="filesTableBody"></tbody>
+            </table>
+          </div>
+          <div class="card" id="fileEditorCard">
+            <div class="sec-head">
+              <span class="sec-title" id="editingFileName">Editing: index.php</span>
+              <button class="btn sm primary" onclick="saveCurrentFile()">Save File</button>
+            </div>
+            <textarea class="code-area" id="fileEditorArea"></textarea>
+          </div>
+        </section>
+
+        <!-- VIEW: PHP & INI -->
+        <section class="page-view" id="view-php">
+          <div class="sec-head">
+            <div><div class="sec-title">MultiPHP Manager & Extensions</div><div class="sec-sub">Hot-swap PHP binaries & toggle extensions immediately</div></div>
+          </div>
+          <div class="mid-grid">
+            <div class="card">
+              <div class="sec-title" style="margin-bottom:8px;">Loaded Extensions</div>
+              <div id="phpExtList" style="display:grid; grid-template-columns:1fr 1fr; gap:7px;"></div>
+            </div>
+            <div class="card">
+              <div class="sec-title" style="margin-bottom:8px;">php.ini Directives</div>
+              <div class="form-row"><label>memory_limit</label><select onchange="showToast('Saved memory_limit = ' + this.value)"><option>256M</option><option selected>512M</option><option>1024M</option><option>-1</option></select></div>
+              <div class="form-row"><label>upload_max_filesize</label><select onchange="showToast('Saved upload_max_filesize = ' + this.value)"><option>64M</option><option selected>256M</option><option>1024M</option></select></div>
+              <div class="form-row"><label>max_execution_time (sec)</label><input type="number" value="120" onchange="showToast('Saved max_execution_time = ' + this.value + 's')" /></div>
+              <div class="form-row"><label>opcache.enable</label><select onchange="showToast('OPcache updated')"><option selected>1 (On — Recommended)</option><option>0 (Off)</option></select></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SSL & SECURITY -->
+        <section class="page-view" id="view-security">
+          <div class="sec-head">
+            <div><div class="sec-title">SSL / TLS & Port Conflict Scanner</div><div class="sec-sub">Local Root CA & Windows Port Guard</div></div>
+            <button class="btn primary" onclick="scanPorts()">🔍 Scan Windows Ports</button>
+          </div>
+          <div class="services-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="card"><span class="badge-ok">Trusted</span><h4 style="margin:7px 0 4px;">LightPanel Local Root CA</h4><p class="sec-sub">Installed in Windows CertMgr. Valid until 2035.</p></div>
+            <div class="card"><span class="badge-ok">Clear</span><h4 style="margin:7px 0 4px;">IIS / Skype Conflict Guard</h4><p class="sec-sub" id="portScanResult">Ports 80, 443, 3306, 9000 are free & bound cleanly.</p></div>
+            <div class="card"><span class="badge-php">127.0.0.1</span><h4 style="margin:7px 0 4px;">LAN Access Sharing</h4><p class="sec-sub">Bind to 0.0.0.0 when testing on mobile devices.</p></div>
+          </div>
+        </section>
+
+        <!-- VIEW: MAIL CATCHER & FTP -->
+        <section class="page-view" id="view-mail">
+          <div class="sec-head">
+            <div><div class="sec-title">Local Mail Catcher (SMTP 127.0.0.1:1025)</div><div class="sec-sub">Inspect local app emails safely</div></div>
+            <button class="btn" onclick="emails.length=0; renderEmails(); showToast('Inbox cleared')">Clear Inbox</button>
+          </div>
+          <div class="mid-grid">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>To</th><th>Subject</th><th>Time</th></tr></thead>
+                <tbody id="mailTableBody"></tbody>
+              </table>
+            </div>
+            <div class="card" id="mailPreviewCard">
+              <div class="sec-title" id="mailPreviewSubject">Select an email</div>
+              <div class="sec-sub" id="mailPreviewMeta" style="margin:4px 0 10px;"></div>
+              <div id="mailPreviewBody" style="background:var(--bg-muted); padding:10px; border-radius:8px; font-size:12px; line-height:1.5;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: CRON & BACKUPS -->
+        <section class="page-view" id="view-automation">
+          <div class="sec-head">
+            <div><div class="sec-title">Cron Jobs & Instant Snapshots</div><div class="sec-sub">Automated schedules & 1-click project/DB restore</div></div>
+            <button class="btn primary" onclick="showToast('Snapshot backup-now.tar.zst created (11 MB)')">Create Snapshot</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Schedule</th><th>Command</th><th>Last Run</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td><code>* * * * *</code></td><td><code>php C:\LightPanel\www\myapp\artisan schedule:run</code></td><td>18s ago</td><td><button class="btn sm" onclick="showToast('Cron ran cleanly (exit 0)')">Run Now</button></td></tr>
+                <tr><td><code>0 2 * * *</code></td><td><code>mysqldump --all-databases &gt; daily.sql</code></td><td>Today 02:00</td><td><button class="btn sm" onclick="showToast('Database dump completed (32ms)')">Run Now</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW: LOGS & TERMINAL -->
+        <section class="page-view" id="view-logs">
+          <div class="sec-head">
+            <div><div class="sec-title">Live Daemon Logs & Interactive CLI</div><div class="sec-sub">Type <code>help</code>, <code>status</code>, <code>php -v</code>, <code>nginx -t</code>, <code>ls</code>, <code>clear</code></div></div>
+            <button class="btn sm" onclick="appendLog('127.0.0.1 - GET /api/users 200 OK (6ms)', 'ok')">Simulate HTTP Hit</button>
+          </div>
+          <div class="terminal" id="terminalLog"></div>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <input type="text" id="cliInput" placeholder="C:\LightPanel\www> enter command..." style="flex:1; padding:8px 11px; border-radius:8px; border:1px solid var(--border-strong); font-family:var(--font-mono); font-size:12px;" />
+            <button class="btn primary" onclick="runCliCommand()">Run</button>
+          </div>
+        </section>
+
+        <!-- VIEW: SETTINGS -->
+        <section class="page-view" id="view-settings">
+          <div class="sec-head"><div class="sec-title">Desktop App Preferences</div></div>
+          <div class="card" style="max-width:580px;">
+            <div class="env-row" style="padding:8px 0; border-bottom:1px solid var(--border);">
+              <div><strong>Start LightPanel with Windows</strong><div class="sec-sub">Launch silently in system tray</div></div>
+              <label class="switch"><input type="checkbox" checked onchange="showToast('Startup option saved')"><span class="slider"></span></label>
+            </div>
+            <div class="env-row" style="padding:8px 0; border-bottom:1px solid var(--border);">
+              <div><strong>Auto-sync Windows hosts file</strong><div class="sec-sub">Instant .test / .local DNS resolution</div></div>
+              <label class="switch"><input type="checkbox" checked onchange="showToast('Hosts sync saved')"><span class="slider"></span></label>
+            </div>
+            <div class="env-row" style="padding:8px 0;">
+              <div><strong>Document Root</strong><div class="sec-sub">C:\LightPanel\www</div></div>
+              <button class="btn sm" onclick="showToast('Directory verified')">Change...</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- COMPACT RIGHT INSPECTOR -->
+      <aside class="inspector">
+        <div class="health-box">
+          <svg width="52" height="52" viewBox="0 0 52 52">
+            <circle cx="26" cy="26" r="21" stroke="#e2e5f0" stroke-width="5" fill="none"/>
+            <circle cx="26" cy="26" r="21" stroke="#12a150" stroke-width="5" fill="none" stroke-dasharray="132" stroke-dashoffset="8" stroke-linecap="round" transform="rotate(-90 26 26)"/>
+            <text x="26" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#141621">98%</text>
+          </svg>
+          <div>
+            <div style="font-weight:700; font-size:13px;">Stack Optimal</div>
+            <div class="sec-sub">0 errors • OPcache active</div>
+          </div>
+        </div>
+
+        <div class="env-box">
+          <div style="font-weight:700; font-size:12px; margin-bottom:8px;">Active Runtime</div>
+          <div class="env-row">
+            <span class="sec-sub">Web Server</span>
+            <select class="compact" onchange="changeEngine(this.value)">
+              <option>Nginx 1.26</option>
+              <option>Apache 2.4</option>
+            </select>
+          </div>
+          <div class="env-row">
+            <span class="sec-sub">Global PHP</span>
+            <select class="compact" onchange="changePhp(this.value)">
+              <option value="8.3.6">PHP 8.3.6</option>
+              <option value="8.2.18">PHP 8.2.18</option>
+              <option value="8.1.28">PHP 8.1.28</option>
+              <option value="7.4.33">PHP 7.4.33</option>
+            </select>
+          </div>
+          <div class="env-row">
+            <span class="sec-sub">DB Engine</span>
+            <select class="compact" onchange="showToast('DB Engine: ' + this.value)">
+              <option>MariaDB 11.3</option>
+              <option>MySQL 8.4</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:700; font-size:12px; margin-bottom:6px;">Bound Ports</div>
+          <div class="ports-wrap" id="portList"></div>
+        </div>
+
+        <div>
+          <div style="font-weight:700; font-size:12px; margin-bottom:6px;">Live Event Feed</div>
+          <div id="activityList"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- NATIVE STATUS BAR -->
+    <footer class="statusbar">
+      <div class="status-group">
+        <span><span class="status-dot" id="globalStatusDot"></span><strong id="globalStatusText">Engine Running</strong></span>
+        <span>IP: 127.0.0.1</span>
+        <span id="statusPhp">PHP 8.3.6 NTS</span>
+      </div>
+      <div class="status-group">
+        <span id="uptimeLabel">Uptime: 00:00:01</span>
+        <span>Path: C:\LightPanel\www</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL: NEW SITE -->
+  <div class="modal-bg" id="newSiteModal">
+    <div class="modal">
+      <h3 style="font-size:15px;">Create Local Domain / Virtual Host</h3>
+      <div class="form-row"><label>Domain Name</label><input id="newDomainInput" placeholder="e.g. dashboard.test" /></div>
+      <div class="form-row"><label>PHP Version</label><select id="newSitePhp"><option>PHP 8.3</option><option>PHP 8.2</option><option>PHP 8.1</option><option>Static</option></select></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn" onclick="closeModal('newSiteModal')">Cancel</button>
+        <button class="btn primary" onclick="createSite()">Create Site</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW DB -->
+  <div class="modal-bg" id="newDbModal">
+    <div class="modal">
+      <h3 style="font-size:15px;">Create Database</h3>
+      <div class="form-row"><label>Database Name</label><input id="newDbInput" placeholder="e.g. app_local" /></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn" onclick="closeModal('newDbModal')">Cancel</button>
+        <button class="btn primary" onclick="createDb()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toastContainer"></div>
+
+  <script>
+    const state = {
+      services: [
+        { id: 'web', name: 'Nginx 1.26', port: '80, 443', pid: 4812, ram: 12, running: true, cls: 'on-purple' },
+        { id: 'db', name: 'MariaDB 11.3', port: '3306', pid: 5190, ram: 54, running: true, cls: 'on-orange' },
+        { id: 'php', name: 'PHP-FPM 8.3', port: '9000', pid: 6024, ram: 32, running: true, cls: 'on-teal' },
+        { id: 'redis', name: 'Redis + SMTP', port: '6379, 1025', pid: 7112, ram: 8, running: false, cls: 'on-yellow' }
+      ],
+      sites: [
+        { domain: 'myapp.test', path: 'C:\\LightPanel\\www\\myapp\\public', php: 'PHP 8.3' },
+        { domain: 'shop.dev', path: 'C:\\LightPanel\\www\\shop', php: 'PHP 8.2' },
+        { domain: 'api.local', path: 'C:\\LightPanel\\www\\api\\public', php: 'PHP 8.3' }
+      ],
+      databases: [
+        { name: 'myapp_db', tables: 24, size: '14.2 MB', user: 'root@localhost' },
+        { name: 'shop_wp', tables: 18, size: '31.8 MB', user: 'shop_user' },
+        { name: 'api_core', tables: 11, size: '6.4 MB', user: 'root@localhost' }
+      ],
+      files: [
+        { name: 'index.php', type: 'PHP', size: '1.8 KB', modified: 'Today 10:42', content: "<?php\n// LightPanel Fast Router\nheader('Content-Type: application/json');\necho json_encode(['status' => 'ok', 'php' => PHP_VERSION]);\n" },
+        { name: '.htaccess', type: 'Config', size: '0.6 KB', modified: 'Yesterday', content: "RewriteEngine On\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteRule ^ index.php [QSA,L]\n" },
+        { name: 'config.php', type: 'PHP', size: '1.2 KB', modified: '2 days ago', content: "<?php\ndefine('DB_HOST', '127.0.0.1');\ndefine('DB_NAME', 'myapp_db');\ndefine('DB_USER', 'root');\n" }
+      ],
+      phpExtensions: [
+        { name: 'opcache', on: true }, { name: 'curl', on: true }, { name: 'mbstring', on: true },
+        { name: 'gd2', on: true }, { name: 'pdo_mysql', on: true }, { name: 'intl', on: true },
+        { name: 'xdebug', on: false }, { name: 'redis', on: false }
+      ],
+      activities: [
+        { text: 'Nginx & PHP-FPM booted in 140ms', time: 'Now', color: '#12a150' },
+        { text: 'SSL cert verified for myapp.test', time: '6m ago', color: '#6344f5' },
+        { text: 'MariaDB checkpoint flushed', time: '24m ago', color: '#ff7e3e' }
+      ],
+      telemetry: [22, 31, 28, 39, 35, 48, 42, 54, 46, 51, 45, 49],
+      editingIndex: 0
+    };
+
+    const emails = [
+      { to: 'user@myapp.test', subject: 'Password Reset Code', time: '2m ago', body: 'Hello Developer,\n\nYour password reset token is: LP-884120.\nExpires in 15 minutes.' },
+      { to: 'orders@shop.dev', subject: 'Order #4092 Confirmed', time: '14m ago', body: 'Thank you for testing checkout on shop.dev!\nTotal: $49.00 (Sandbox Mode).' },
+      { to: 'admin@api.local', subject: 'Cron Job Summary', time: '1h ago', body: 'Daily artisan schedule completed cleanly with 0 failed jobs.' }
+    ];
+
+    // Fast View Switch
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => openView(btn.dataset.view));
+    });
+
+    function openView(id) {
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+      document.querySelectorAll('.page-view').forEach(v => v.classList.toggle('active', v.id === 'view-' + id));
+      if (id === 'dashboard') drawChart();
+    }
+
+    // Services
+    function renderServices() {
+      const grid = document.getElementById('servicesGrid');
+      let active = 0, ram = 0;
+      grid.innerHTML = state.services.map(s => {
+        if (s.running) { active++; ram += s.ram; }
+        return `
+          <div class="svc-card ${s.running ? s.cls : ''}">
+            <div class="svc-top">
+              <div class="svc-name">${s.name}</div>
+              <label class="switch">
+                <input type="checkbox" ${s.running ? 'checked' : ''} onchange="toggleService('${s.id}')">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="svc-meta">
+              <span>Port: ${s.port}</span>
+              <span>${s.running ? `PID ${s.pid}` : 'Stopped'}</span>
+            </div>
+            <div class="svc-foot">
+              <span>${s.running ? s.ram + ' MB' : '0 MB'}</span>
+              <div style="display:flex; gap:4px;">
+                <button class="svc-btn" onclick="restartService('${s.id}')">Restart</button>
+                <button class="svc-btn" onclick="openView('logs')">Logs</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('runningCounter').textContent = `${active}/${state.services.length} active`;
+      document.getElementById('totalRamSidebar').textContent = `${ram} MB`;
+      document.getElementById('ramVal').textContent = `${ram} MB`;
+
+      const masterBtn = document.getElementById('masterToggleBtn');
+      masterBtn.classList.toggle('running', active > 0);
+      masterBtn.textContent = active > 0 ? '■ Stop All Services' : '▶ Start All Services';
+
+      document.getElementById('globalStatusDot').style.background = active > 0 ? 'var(--green)' : 'var(--red)';
+      document.getElementById('globalStatusText').textContent = active > 0 ? 'Engine Running' : 'All Stopped';
+      renderPorts();
+    }
+
+    function toggleService(id) {
+      const s = state.services.find(x => x.id === id);
+      s.running = !s.running;
+      if (s.running) s.pid = Math.floor(4000 + Math.random() * 5000);
+      renderServices();
+      const msg = `${s.name} ${s.running ? 'started (92ms)' : 'stopped'}`;
+      showToast(msg);
+      addActivity(msg, s.running ? '#12a150' : '#e53935');
+      appendLog(`[proc] ${msg}`, s.running ? 'ok' : 'warn');
+    }
+
+    function restartService(id) {
+      const s = state.services.find(x => x.id === id);
+      s.running = true;
+      s.pid = Math.floor(4000 + Math.random() * 5000);
+      renderServices();
+      showToast(`${s.name} restarted in 84ms`);
+      appendLog(`[proc] ${s.name} reloaded (new PID ${s.pid})`, 'ok');
+    }
+
+    document.getElementById('masterToggleBtn').addEventListener('click', () => {
+      const anyOn = state.services.some(s => s.running);
+      state.services.forEach(s => s.running = !anyOn);
+      renderServices();
+      showToast(anyOn ? 'Stopped all daemons' : 'Started full stack in 140ms');
+    });
+
+    // Sites
+    function renderSites(q = '') {
+      const list = state.sites.filter(s => s.domain.toLowerCase().includes(q.toLowerCase()));
+      document.getElementById('siteCountBadge').textContent = state.sites.length;
+
+      document.getElementById('dashboardSitesGrid').innerHTML = list.map(s => `
+        <div class="site-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:13px;">🌐 ${s.domain}</strong>
+            <span class="badge-ok">HTTPS</span>
+          </div>
+          <div class="site-path" title="${s.path}">${s.path}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="badge-php">${s.php}</span>
+            <div style="display:flex; gap:5px;">
+              <button class="btn sm" onclick="showToast('Opening https://${s.domain}')">Open</button>
+              <button class="btn sm" onclick="openView('files')">Files</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('domainsTableBody').innerHTML = list.map((s, idx) => `
+        <tr>
+          <td><strong>https://${s.domain}</strong></td>
+          <td><code>${s.path}</code></td>
+          <td><span class="badge-php">${s.php}</span></td>
+          <td><span class="badge-ok">Trusted SSL</span></td>
+          <td>
+            <button class="btn sm" onclick="showToast('Opening https://${s.domain}')">Visit</button>
+            <button class="btn sm" onclick="state.sites.splice(${idx},1); renderSites(); showToast('Removed ${s.domain}')">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function createSite() {
+      const domain = document.getElementById('newDomainInput').value.trim();
+      const php = document.getElementById('newSitePhp').value;
+      if (!domain) return showToast('Enter a valid domain');
+      state.sites.unshift({ domain, path: `C:\\LightPanel\\www\\${domain.split('.')[0]}`, php });
+      document.getElementById('newDomainInput').value = '';
+      closeModal('newSiteModal');
+      renderSites();
+      showToast(`Created https://${domain} (hosts + SSL ready)`);
+      addActivity(`Created vhost ${domain}`, '#6344f5');
+    }
+
+    // Databases & SQL
+    function renderDatabases() {
+      document.getElementById('dbTableBody').innerHTML = state.databases.map((d, i) => `
+        <tr>
+          <td><strong>${d.name}</strong></td>
+          <td>${d.tables}</td>
+          <td>${d.size}</td>
+          <td><code>${d.user}</code></td>
+          <td>
+            <button class="btn sm" onclick="document.getElementById('sqlEditor').value='SHOW TABLES FROM ${d.name};'; runMockSql()">Tables</button>
+            <button class="btn sm" onclick="showToast('Exported ${d.name}.sql (28ms)')">Export</button>
+            <button class="btn sm" onclick="state.databases.splice(${i},1); renderDatabases(); showToast('Dropped ${d.name}')">Drop</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function createDb() {
+      const name = document.getElementById('newDbInput').value.trim();
+      if (!name) return showToast('Enter database name');
+      state.databases.unshift({ name, tables: 0, size: '0.1 MB', user: 'root@localhost' });
+      document.getElementById('newDbInput').value = '';
+      closeModal('newDbModal');
+      renderDatabases();
+      showToast(`Database ${name} created`);
+    }
+
+    function runMockSql() {
+      const q = document.getElementById('sqlEditor').value.trim();
+      const ms = (Math.random() * 1.4 + 0.3).toFixed(2);
+      document.getElementById('sqlOutput').textContent = `✔ Query OK — 3 rows returned in ${ms}ms (${q.slice(0, 48)}...)`;
+      showToast(`SQL executed in ${ms}ms`);
+    }
+
+    // File Manager & Live Editor
+    function renderFiles() {
+      document.getElementById('filesTableBody').innerHTML = state.files.map((f, i) => `
+        <tr>
+          <td>📄 <strong>${f.name}</strong></td>
+          <td>${f.type}</td>
+          <td>${f.size}</td>
+          <td>${f.modified}</td>
+          <td><button class="btn sm" onclick="loadFileToEditor(${i})">Edit</button></td>
+        </tr>
+      `).join('');
+      loadFileToEditor(state.editingIndex);
+    }
+
+    function loadFileToEditor(idx) {
+      state.editingIndex = idx;
+      const f = state.files[idx];
+      if (!f) return;
+      document.getElementById('editingFileName').textContent = `Editing: ${f.name}`;
+      document.getElementById('fileEditorArea').value = f.content;
+    }
+
+    function saveCurrentFile() {
+      const f = state.files[state.editingIndex];
+      f.content = document.getElementById('fileEditorArea').value;
+      f.modified = 'Just now';
+      renderFiles();
+      showToast(`Saved ${f.name} to disk`);
+    }
+
+    function addMockFile() {
+      const name = `script-${state.files.length + 1}.php`;
+      state.files.push({ name, type: 'PHP', size: '0.2 KB', modified: 'Just now', content: "<?php\n// New LightPanel script\n" });
+      state.editingIndex = state.files.length - 1;
+      renderFiles();
+      showToast(`Created ${name}`);
+    }
+
+    // PHP Extensions
+    function renderPhpExt() {
+      document.getElementById('phpExtList').innerHTML = state.phpExtensions.map((e, i) => `
+        <div class="env-row" style="background:var(--bg-muted); padding:7px 10px; border-radius:8px; margin:0;">
+          <strong style="font-size:12px;">php_${e.name}.dll</strong>
+          <label class="switch"><input type="checkbox" ${e.on ? 'checked' : ''} onchange="state.phpExtensions[${i}].on=this.checked; showToast('Toggled ${e.name}')"><span class="slider"></span></label>
+        </div>
+      `).join('');
+    }
+
+    // Mail Catcher
+    function renderEmails() {
+      document.getElementById('mailCountBadge').textContent = emails.length;
+      document.getElementById('mailTableBody').innerHTML = emails.map((m, i) => `
+        <tr style="cursor:pointer;" onclick="previewEmail(${i})">
+          <td>${m.to}</td>
+          <td><strong>${m.subject}</strong></td>
+          <td>${m.time}</td>
+        </tr>
+      `).join('') || `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Inbox empty</td></tr>`;
+      if (emails.length) previewEmail(0);
+    }
+
+    function previewEmail(i) {
+      const m = emails[i];
+      document.getElementById('mailPreviewSubject').textContent = m.subject;
+      document.getElementById('mailPreviewMeta').textContent = `To: ${m.to} • ${m.time}`;
+      document.getElementById('mailPreviewBody').innerText = m.body;
+    }
+
+    // Inspector & Ports
+    function renderPorts() {
+      const ports = [
+        { p: ':80 HTTP', open: state.services[0].running },
+        { p: ':443 HTTPS', open: state.services[0].running },
+        { p: ':3306 SQL', open: state.services[1].running },
+        { p: ':9000 PHP', open: state.services[2].running },
+        { p: ':6379 Redis', open: state.services[3].running },
+        { p: ':1025 SMTP', open: state.services[3].running }
+      ];
+      document.getElementById('portList').innerHTML = ports.map(x => `<span class="port-tag ${x.open ? 'open' : ''}">${x.p}</span>`).join('');
+    }
+
+    function renderActivity() {
+      document.getElementById('activityList').innerHTML = state.activities.slice(0, 4).map(a => `
+        <div class="feed-item">
+          <span class="dot-ind" style="background:${a.color}"></span>
+          <div><div style="font-weight:600;">${a.text}</div><div class="sec-sub">${a.time}</div></div>
+        </div>
+      `).join('');
+    }
+
+    function addActivity(text, color) {
+      state.activities.unshift({ text, time: 'Now', color });
+      renderActivity();
+    }
+
+    function changeEngine(val) {
+      state.services[0].name = val;
+      renderServices();
+      showToast(`Switched web server to ${val}`);
+    }
+
+    function changePhp(val) {
+      state.services[2].name = `PHP-FPM ${val.slice(0,3)}`;
+      document.getElementById('heroPhpPill').textContent = `🐘 PHP ${val} NTS`;
+      document.getElementById('statusPhp').textContent = `PHP ${val} NTS`;
+      renderServices();
+      showToast(`Switched global PHP to ${val}`);
+    }
+
+    function scanPorts() {
+      document.getElementById('portScanResult').textContent = 'Scan complete (12ms): Ports 80, 443, 3306, 9000 owned by LightPanel.';
+      showToast('Port scan passed — zero conflicts');
+    }
+
+    // Fast Canvas Telemetry
+    function drawChart() {
+      const canvas = document.getElementById('telemetryChart');
+      if (!canvas || !canvas.parentElement.clientWidth) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.parentElement.clientWidth;
+      const h = canvas.parentElement.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const data = state.telemetry;
+      const step = w / (data.length - 1);
+      const pts = data.map((v, i) => ({ x: i * step, y: h - (v / 70) * (h - 14) - 7 }));
+
+      ctx.clearRect(0, 0, w, h);
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, 'rgba(99, 68, 245, 0.24)');
+      grad.addColorStop(1, 'rgba(99, 68, 245, 0.0)');
+
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, h);
+      pts.forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.lineTo(pts[pts.length - 1].x, h);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.strokeStyle = '#6344f5';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+
+    let seconds = 1;
+    setInterval(() => {
+      seconds++;
+      const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(seconds % 60).padStart(2, '0');
+      document.getElementById('uptimeLabel').textContent = `Uptime: ${hrs}:${mins}:${secs}`;
+
+      const next = Math.max(14, Math.min(64, Math.round(state.telemetry[state.telemetry.length - 1] + (Math.random() * 14 - 7))));
+      state.telemetry.shift();
+      state.telemetry.push(next);
+      document.getElementById('cpuVal').textContent = `${(1.8 + next / 18).toFixed(1)}%`;
+      document.getElementById('iopsVal').textContent = `${120 + next * 2}/s`;
+      document.getElementById('reqRateLabel').textContent = `${next} req/s • ${Math.round(7 + next / 6)}ms avg`;
+      drawChart();
+    }, 1000);
+
+    // Interactive Terminal
+    function appendLog(msg, lvl = 'ok') {
+      const box = document.getElementById('terminalLog');
+      const t = new Date().toLocaleTimeString();
+      const cls = lvl === 'ok' ? 't-ok' : lvl === 'warn' ? 't-warn' : 't-err';
+      const el = document.createElement('div');
+      el.innerHTML = `<span class="t-time">[${t}]</span> <span class="${cls}">${msg}</span>`;
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function runCliCommand() {
+      const inp = document.getElementById('cliInput');
+      const cmd = inp.value.trim();
+      if (!cmd) return;
+      appendLog(`$ ${cmd}`, 'warn');
+      if (cmd === 'clear') document.getElementById('terminalLog').innerHTML = '';
+      else if (cmd === 'help') appendLog('Commands: status, php -v, nginx -t, mysql -V, ls, clear', 'ok');
+      else if (cmd === 'status') appendLog(state.services.map(s => `${s.name}:${s.running ? 'UP' : 'DOWN'}`).join(' | '), 'ok');
+      else if (cmd === 'php -v') appendLog('PHP 8.3.6 (cli) (NTS Visual C++ 2022 x64) + Zend OPcache', 'ok');
+      else if (cmd === 'nginx -t') appendLog('nginx: configuration file syntax is ok & test successful', 'ok');
+      else if (cmd === 'mysql -V') appendLog('mariadb Ver 11.3.2-MariaDB for Win64', 'ok');
+      else if (cmd === 'ls') appendLog(state.sites.map(s => s.domain.split('.')[0] + '/').join('  ') + '  ' + state.files.map(f => f.name).join('  '), 'ok');
+      else appendLog(`Executed "${cmd}" (exit 0)`, 'ok');
+      inp.value = '';
+    }
+
+    document.getElementById('cliInput').addEventListener('keydown', e => { if (e.key === 'Enter') runCliCommand(); });
+    document.getElementById('globalSearch').addEventListener('input', e => renderSites(e.target.value));
+    window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('globalSearch').focus();
+      }
+    });
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = msg;
+      box.appendChild(t);
+      setTimeout(() => t.remove(), 2400);
+    }
+
+    // Boot
+    renderServices();
+    renderSites();
+    renderDatabases();
+    renderFiles();
+    renderPhpExt();
+    renderEmails();
+    renderActivity();
+    appendLog('LightPanel Engine v2.4 booted in 140ms (Windows x64)', 'ok');
+    appendLog('Nginx listening on 127.0.0.1:80, :443 | MariaDB on :3306', 'ok');
+    window.addEventListener('resize', drawChart);
+    drawChart();
+  </script>
+</body>
+</html>
