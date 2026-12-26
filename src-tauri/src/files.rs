@@ -124,10 +124,49 @@ pub fn delete_entry(www_root: &Path, rel_path: &str) -> Result<(), String> {
         return Err("Refusing to delete the root www directory.".into());
     }
     let target = resolve_sandboxed(www_root, rel_path)?;
-    if target.is_dir() {
-        fs::remove_dir_all(&target).map_err(|e| e.to_string())
+    if !target.exists() {
+        return Err("File or folder not found.".into());
+    }
+    // Send to Windows Recycle Bin safely instead of permanent delete
+    let escaped = target.to_string_lossy().replace('\'', "''");
+    let ps = if target.is_dir() {
+        format!(
+            "Add-Type -AssemblyName Microsoft.VisualBasic; \
+             [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory('{escaped}', 'OnlyErrorDialogs', 'SendToRecycleBin')"
+        )
     } else {
-        fs::remove_file(&target).map_err(|e| e.to_string())
+        format!(
+            "Add-Type -AssemblyName Microsoft.VisualBasic; \
+             [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{escaped}', 'OnlyErrorDialogs', 'SendToRecycleBin')"
+        )
+    };
+    let out = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &ps])
+        .output()
+        .map_err(|e| format!("Failed to move item to Recycle Bin: {e}"))?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+pub fn unzip_to_directory(zip_path: &Path, dest_dir: &Path) -> Result<(), String> {
+    if !zip_path.exists() {
+        return Err(format!("Backup archive not found: {}", zip_path.display()));
+    }
+    fs::create_dir_all(dest_dir).map_err(|e| e.to_string())?;
+    let z = zip_path.to_string_lossy().replace('\'', "''");
+    let d = dest_dir.to_string_lossy().replace('\'', "''");
+    let ps = format!("Expand-Archive -Path '{z}' -DestinationPath '{d}' -Force");
+    let out = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &ps])
+        .output()
+        .map_err(|e| format!("Failed to restore backup archive: {e}"))?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
     }
 }
 

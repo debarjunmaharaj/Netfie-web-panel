@@ -139,3 +139,44 @@ pub fn export_db_sql(root: &Path, port: u16, db_name: &str, dest_file: &Path) ->
         Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
     }
 }
+
+pub fn list_tables(root: &Path, port: u16, db_name: &str) -> Result<Vec<String>, String> {
+    let out = run_sql_cli(root, port, &format!("SHOW TABLES FROM `{db_name}`;"))?;
+    Ok(out
+        .lines()
+        .skip(1)
+        .map(|l| l.trim().to_string())
+        .filter(|l| !l.is_empty())
+        .collect())
+}
+
+pub fn describe_table(root: &Path, port: u16, db_name: &str, table: &str) -> Result<String, String> {
+    run_sql_cli(root, port, &format!("DESCRIBE `{db_name}`.`{table}`;"))
+}
+
+pub fn import_db_sql(root: &Path, port: u16, db_name: &str, sql_file: &Path) -> Result<String, String> {
+    if !sql_file.exists() {
+        return Err(format!("SQL file not found: {}", sql_file.display()));
+    }
+    let sql = fs::read_to_string(sql_file).map_err(|e| format!("Cannot read SQL file: {e}"))?;
+    let cli = mariadb_cli(root);
+    if !cli.exists() {
+        return Err("MariaDB client not installed yet.".into());
+    }
+    let mut child = Command::new(&cli)
+        .args(["-h", "127.0.0.1", "-P", &port.to_string(), "-u", "root", db_name])
+        .stdin(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Failed to start mariadb.exe: {e}"))?;
+    if let Some(mut stdin) = child.stdin.take() {
+        use std::io::Write;
+        stdin.write_all(sql.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(format!("Imported {} into {db_name}", sql_file.display()))
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}

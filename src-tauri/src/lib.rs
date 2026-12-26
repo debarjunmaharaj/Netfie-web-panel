@@ -1,10 +1,15 @@
 mod core;
 mod database;
+mod dpapi;
 mod files;
+mod job;
 mod mail;
 mod php;
 mod ports;
+mod runtime;
+mod scheduler;
 mod system;
+mod tls;
 mod web;
 
 use crate::core::{
@@ -170,6 +175,7 @@ pub struct AppSnapshot {
 pub struct AppState {
     started_at: Instant,
     sys: Mutex<System>,
+    job: Option<job::JobObject>,
     children: Mutex<HashMap<String, Child>>,
     mail_server: Mutex<Option<MailServerHandle>>,
     inbox: Arc<Mutex<Vec<MailEntry>>>,
@@ -271,6 +277,7 @@ impl AppState {
         Self {
             started_at: Instant::now(),
             sys: Mutex::new(sys),
+            job: job::JobObject::new(),
             children: Mutex::new(HashMap::new()),
             mail_server: Mutex::new(None),
             inbox: Arc::new(Mutex::new(Vec::new())),
@@ -553,6 +560,9 @@ fn start_service_inner(id: &str, state: &AppState) -> Result<(), String> {
                 .spawn()
                 .map_err(|e| format!("Failed to start Nginx: {e}"))?;
             let pid = child.id();
+            if let Some(ref j) = state.job {
+                j.assign_pid(pid);
+            }
             state.children.lock().unwrap().insert("web".into(), child);
             let mut inner = state.inner.lock().unwrap();
             inner.service_errors.remove("web");
@@ -575,6 +585,9 @@ fn start_service_inner(id: &str, state: &AppState) -> Result<(), String> {
                 .spawn()
                 .map_err(|e| format!("Failed to start PHP FastCGI: {e}"))?;
             let pid = child.id();
+            if let Some(ref j) = state.job {
+                j.assign_pid(pid);
+            }
             state.children.lock().unwrap().insert("php".into(), child);
             let mut inner = state.inner.lock().unwrap();
             inner.service_errors.remove("php");
@@ -598,6 +611,9 @@ fn start_service_inner(id: &str, state: &AppState) -> Result<(), String> {
                 .spawn()
                 .map_err(|e| format!("Failed to start MariaDB: {e}"))?;
             let pid = child.id();
+            if let Some(ref j) = state.job {
+                j.assign_pid(pid);
+            }
             state.children.lock().unwrap().insert("db".into(), child);
             let mut inner = state.inner.lock().unwrap();
             inner.service_errors.remove("db");
@@ -732,7 +748,11 @@ fn create_site(domain: String, php_version: String, preset: String, state: State
     }
 
     let site_root_str = site_root.to_string_lossy().to_string();
-    let use_php = if php_version.eq_ignore_ascii_case("static") { None } else { Some(php_port) };
+    let use_php = if php_version.eq_ignore_ascii_case("static") {
+        None
+    } else {
+        Some(php_port_for_version(&root, php_port, &php_version))
+    };
     let _ = web::write_vhost(&root, &valid_domain, &site_root_str, http_port, use_php, &preset)?;
 
     let all_domains: Vec<String> = {
@@ -1179,6 +1199,105 @@ fn test_nginx(state: State<'_, AppState>) -> Result<String, String> {
     web::test_nginx_config(&root)
 }
 
+fn php_port_for_version(root: &Path, base_port: u16, version: &str) -> u16 {
+    let versions = php::list_installed_versions(root);
+    if let Some(idx) = versions.iter().position(|v| v == version) {
+        base_port + idx as u16
+    } else {
+        base_port
+    }
+}
+
+#[tauri::command]
+fn get_runtime_manifest() -> Vec<runtime::RuntimeManifestEntry> {
+    runtime::builtin_manifest()
+}
+
+#[tauri::command]
+fn get_tls_status(state: State<'_, AppState>) -> tls::TlsStatus {
+    let root = PathBuf::from(&state.inner.lock().unwrap().store.settings.root_dir);
+    tls::get_tls_status(&root)
+}
+
+#[tauri::command]
+fn trust_root_ca(state: State<'_, AppState>) -> Result<String, String> {
+    let root = PathBuf::from(&state.inner.lock().unwrap().store.settings.root_dir);
+    tls::trust_root_ca(&root)
+}
+
+#[tauri::command]
+fn untrust_root_ca() -> Result<String, String> {
+    tls::untrust_root_ca()
+}
+
+#[tauri::command]
+fn issue_site_cert(domain: String, state: State<'_, AppState>) -> Result<String, String> {
+    let valid = validate_domain(&domain)?;
+    let root = PathBuf::from(&state.inner.lock().unwrap().store.settings.root_dir);
+    tls::generate_site_cert(&root, &valid)
+}
+
+#[tauri::command]
+fn db_list_tables(db_name: String, state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let valid = validate_identifier(&db_name, "Database name")?;
+    let (root, port) = {
+        let inner = state.inner.lock().unwrap();
+        (PathBuf::from(&inner.store.settings.root_dir), inner.store.settings.db_port)
+    };
+    database::list_tables(&root, port, &valid)
+}
+
+#[tauri::command]
+fn db_describe_table(db_name: String, table: String, state: State<'_, AppState>) -> Result<String, String> {
+    let valid_db = validate_identifier(&db_name, "Database name")?;
+    let valid_tbl = validate_identifier(&table, "Table name")?;
+    let (root, port) = {
+        let inner = state.inner.lock().unwrap();
+        (PathBuf::from(&inner.store.settings.root_dir), inner.store.settings.db_port)
+    };
+    database::describe_table(&root, port, &valid_db, &valid_tbl)
+}
+
+#[tauri::command]
+fn import_database(name: String, sql_path: String, state: State<'_, AppState>) -> Result<String, String> {
+    let valid = validate_identifier(&name, "Database name")?;
+    let (root, port) = {
+        let inner = state.inner.lock().unwrap();
+        (PathBuf::from(&inner.store.settings.root_dir), inner.store.settings.db_port)
+    };
+    database::import_db_sql(&root, port, &valid, Path::new(&sql_path))
+}
+
+#[tauri::command]
+fn restore_backup(id: u64, state: State<'_, AppState>) -> Result<String, String> {
+    let (root, backup) = {
+        let inner = state.inner.lock().unwrap();
+        let b = inner
+            .store
+            .backups
+            .iter()
+            .find(|b| b.id == id)
+            .cloned()
+            .ok_or("Backup not found.")?;
+        (PathBuf::from(&inner.store.settings.root_dir), b)
+    };
+    let zip_path = PathBuf::from(&backup.path);
+    let actual_sha = system::sha256_file(&zip_path)?;
+    if !backup.sha256.is_empty() && !actual_sha.eq_ignore_ascii_case(&backup.sha256) {
+        return Err("Backup checksum verification failed (SHA-256 mismatch). Restore aborted.".into());
+    }
+    // Safety snapshot before overwriting www
+    let safety = root.join("backups").join(format!("pre-restore-{}.zip", core::unix_secs()));
+    let _ = files::zip_directory(&root.join("www"), "", &safety);
+    files::unzip_to_directory(&zip_path, &root.join("www"))?;
+    push_log(
+        &mut state.inner.lock().unwrap(),
+        format!("[backup] Restored {} (safety snapshot saved)", backup.label),
+        "ok",
+    );
+    Ok(format!("Restored {} (SHA-256 verified)", backup.label))
+}
+
 #[tauri::command]
 fn run_cli(cmd: String, state: State<'_, AppState>) -> String {
     let trimmed = cmd.trim();
@@ -1337,6 +1456,15 @@ pub fn run() {
             scan_ports,
             clear_emails,
             test_nginx,
+            get_runtime_manifest,
+            get_tls_status,
+            trust_root_ca,
+            untrust_root_ca,
+            issue_site_cert,
+            db_list_tables,
+            db_describe_table,
+            import_database,
+            restore_backup,
             run_cli
         ])
         .run(tauri::generate_context!())

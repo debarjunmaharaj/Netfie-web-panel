@@ -91,7 +91,8 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
     let data = fs::read(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
     let mut hasher = Sha256::new();
     hasher.update(&data);
-    Ok(format!("{:x}", hasher.finalize()))
+    let digest = hasher.finalize();
+    Ok(digest.iter().map(|b| format!("{b:02x}")).collect::<String>())
 }
 
 pub fn download_and_extract_zip(url: &str, dest_dir: &Path, expected_sha256: Option<&str>) -> Result<String, String> {
